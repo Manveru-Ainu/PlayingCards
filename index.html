@@ -1043,5 +1043,11 @@ const BJ=(function(){
 document.getElementById('lobby-start').onclick=()=>{ if(ONLINE_GAME==='blackjack')BJ.startOnline(); else POK.startOnline(); };
 document.getElementById('lobby-leave').onclick=()=>{ if(ONLINE_GAME==='blackjack'){BJ.cleanup();showScreen('screen-bjmenu');} else {POK.cleanup();showScreen('screen-pmenu');} };
 </script>
+<script>
+/* Sin internet: guarda este juego en el dispositivo (solo funciona abierto desde https). */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
 </body>
 </html>
