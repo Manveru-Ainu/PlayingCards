@@ -354,6 +354,20 @@
 <div class="overlay" id="quiz-overlay"><div class="quiz-panel" id="quiz-panel"></div></div>
 
 <script>
+/* ===== EQ audio: read text aloud WITHOUT symbols (blanks ___ become a pause) ===== */
+const EQ_AUDIO=(function(){
+  const ok='speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
+  let voice=null;
+  function pick(){if(!ok)return;const v=speechSynthesis.getVoices();voice=v.find(x=>/^en[-_]US/i.test(x.lang)&&/Samantha|Google|Natural|Aria|Jenny/i.test(x.name))||v.find(x=>/^en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null;}
+  if(ok){pick();try{speechSynthesis.addEventListener('voiceschanged',pick);}catch(_){}}
+  function clean(t){return String(t==null?'':t).replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/_+/g,' , ').replace(/&/g,' and ').replace(/%/g,' percent ').replace(/\s[-–—]+\s/g,' , ').replace(/[^\p{L}\p{N}\s.,;:!?'’"()$-]/gu,' ').replace(/\s+/g,' ').trim();}
+  function speak(t,rate){if(!ok)return false;const s=clean(t);if(!s)return false;try{speechSynthesis.cancel();}catch(_){}
+    const u=new SpeechSynthesisUtterance(s);u.lang='en-US';u.rate=rate||0.9;u.pitch=1;if(voice)u.voice=voice;speechSynthesis.speak(u);return true;}
+  function stop(){if(ok){try{speechSynthesis.cancel();}catch(_){}}}
+  function qText(q,opts){return q+'. '+opts.map((o,i)=>'ABCD'[i]+', '+o).join('. ')+'.';}
+  return {ok,clean,speak,stop,qText};
+})();
+
 /* ============================================================
    SHARED CARD DATA + RENDERING
    ============================================================ */
@@ -389,7 +403,8 @@ const QUIZ=(function(){
   function ask(level,onPass,onCancel){
     const arr=pool(level)||QUESTION_BANK; const q=arr[Math.floor(Math.random()*arr.length)];
     const ov=document.getElementById('quiz-overlay'),panel=document.getElementById('quiz-panel');
-    panel.innerHTML='<div class="quiz-level">Level '+esc(q.l)+'</div><div class="quiz-q">'+esc(q.q)+'</div><div class="quiz-opts"></div><div class="quiz-fb" id="quiz-fb">Answer correctly to make your move.</div><button class="btn" id="quiz-cancel">Cancel move</button>';
+    panel.innerHTML='<div class="quiz-level">Level '+esc(q.l)+'</div><div class="quiz-q">'+esc(q.q)+'</div><button class="btn" id="quiz-listen" style="margin-bottom:10px">🔊 Listen</button><div class="quiz-opts"></div><div class="quiz-fb" id="quiz-fb">Answer correctly to make your move.</div><button class="btn" id="quiz-cancel">Cancel move</button>';
+    panel.querySelector('#quiz-listen').onclick=()=>EQ_AUDIO.speak(EQ_AUDIO.qText(q.q,q.o));
     const opts=panel.querySelector('.quiz-opts');
     q.o.forEach((o,i)=>{const b=document.createElement('button');b.className='quiz-opt';b.innerHTML='<b>'+'ABCD'[i]+')</b> '+esc(o);b.onclick=()=>choose(i,b);opts.appendChild(b);});
     function choose(i,btn){
@@ -399,7 +414,7 @@ const QUIZ=(function(){
     panel.querySelector('#quiz-cancel').onclick=()=>{close();onCancel&&onCancel();};
     ov.classList.add('show');
   }
-  function close(){document.getElementById('quiz-overlay').classList.remove('show');}
+  function close(){EQ_AUDIO.stop();document.getElementById('quiz-overlay').classList.remove('show');}
   return {ask};
 })();
 
